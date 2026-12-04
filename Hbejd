@@ -1,0 +1,434 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+
+local player = Players.LocalPlayer or Players.PlayerAdded:Wait()
+local lang, showTimer, esp, fpsOn = "ar", true, false, false
+
+local pg = player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 5)
+if not pg then return end
+
+for _, oldName in ipairs({ "SenaMM2_Fix", "SenaMM2_DirectFix" }) do
+	local old = pg:FindFirstChild(oldName)
+	if old then old:Destroy() end
+end
+
+local g = Instance.new("ScreenGui")
+g.Name = "SenaMM2_DirectFix"
+g.ResetOnSpawn = false
+g.IgnoreGuiInset = true
+g.Parent = pg
+
+local function corner(x, px)
+	Instance.new("UICorner", x).CornerRadius = UDim.new(0, px)
+end
+
+local function stroke(x, col, th)
+	local s = Instance.new("UIStroke")
+	s.Color = col or Color3.fromRGB(60, 60, 72)
+	s.Thickness = th or 1
+	s.Parent = x
+	return s
+end
+
+local function dragify(bar, target)
+	local drag, ds, sp = false, Vector2.zero, target.Position
+	bar.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag, ds, sp = true, i.Position, target.Position
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - ds
+			target.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag = false
+		end
+	end)
+end
+
+-- عداد وقت القيم (MM2)
+local tHud = Instance.new("Frame")
+tHud.Size = UDim2.new(0, 148, 0, 46)
+tHud.Position = UDim2.new(0.5, -74, 0.02, 0)
+tHud.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+tHud.Active = true
+tHud.Parent = g
+corner(tHud, 10)
+stroke(tHud, Color3.fromRGB(85, 85, 100), 1.2)
+dragify(tHud, tHud)
+
+local tLbl = Instance.new("TextLabel")
+tLbl.Size = UDim2.new(1, 0, 0, 16)
+tLbl.BackgroundTransparency = 1
+tLbl.TextColor3 = Color3.fromRGB(175, 175, 190)
+tLbl.TextSize = 10
+tLbl.Font = Enum.Font.GothamBold
+tLbl.Parent = tHud
+
+local tVal = Instance.new("TextLabel")
+tVal.Size = UDim2.new(1, 0, 0, 22)
+tVal.Position = UDim2.new(0, 0, 0, 18)
+tVal.BackgroundTransparency = 1
+tVal.TextColor3 = Color3.new(1, 1, 1)
+tVal.TextSize = 13.5
+tVal.Font = Enum.Font.GothamBlack
+tVal.Parent = tHud
+
+-- النافذة الرئيسية
+local m = Instance.new("Frame")
+m.Size = UDim2.new(0, 390, 0, 320)
+m.Position = UDim2.new(0.5, -195, 0.5, -160)
+m.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+m.Active = true
+m.Parent = g
+corner(m, 11)
+stroke(m, Color3.fromRGB(60, 60, 72), 1.2)
+
+local h = Instance.new("Frame")
+h.Size = UDim2.new(1, 0, 0, 40)
+h.BackgroundColor3 = Color3.fromRGB(25, 25, 31)
+h.Parent = m
+corner(h, 11)
+dragify(h, m)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(0, 72, 1, 0)
+title.Position = UDim2.new(0, 10, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "ivzx."
+title.TextColor3 = Color3.new(1, 1, 1)
+title.TextSize = 16
+title.Font = Enum.Font.GothamBlack
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = h
+
+local langBtn = Instance.new("TextButton")
+langBtn.Size = UDim2.new(0, 48, 0, 26)
+langBtn.Position = UDim2.new(0, 84, 0.5, -13)
+langBtn.BackgroundColor3 = Color3.fromRGB(36, 36, 44)
+langBtn.TextColor3 = Color3.new(1, 1, 1)
+langBtn.TextSize = 11
+langBtn.Font = Enum.Font.GothamBold
+langBtn.Parent = h
+corner(langBtn, 7)
+
+local maher = Instance.new("TextLabel")
+maher.Size = UDim2.new(0, 112, 0, 26)
+maher.Position = UDim2.new(1, -148, 0.5, -13)
+maher.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+maher.TextColor3 = Color3.new(1, 1, 1)
+maher.TextSize = 10.5
+maher.Font = Enum.Font.GothamBold
+maher.Parent = h
+corner(maher, 7)
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 28, 0, 26)
+minBtn.Position = UDim2.new(1, -32, 0.5, -13)
+minBtn.BackgroundColor3 = Color3.fromRGB(38, 38, 46)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.new(1, 1, 1)
+minBtn.TextSize = 14
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Parent = h
+corner(minBtn, 7)
+
+local function mkBtn(y)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -24, 0, 32)
+	b.Position = UDim2.new(0, 12, 0, y)
+	b.BackgroundColor3 = Color3.fromRGB(27, 27, 34)
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.TextSize = 11.5
+	b.Font = Enum.Font.GothamBold
+	b.Parent = m
+	corner(b, 8)
+	return b
+end
+
+local timerBtn, espBtn, fpsBtn = mkBtn(48), mkBtn(86), mkBtn(124)
+
+-- قسم الرسائل المباشرة لخويك (نفس السيرفر + تحديد اسم الخوي)
+local chatBox = Instance.new("Frame")
+chatBox.Size = UDim2.new(1, -24, 0, 146)
+chatBox.Position = UDim2.new(0, 12, 0, 164)
+chatBox.BackgroundColor3 = Color3.fromRGB(23, 23, 29)
+chatBox.Parent = m
+corner(chatBox, 9)
+stroke(chatBox, Color3.fromRGB(52, 52, 64), 1)
+
+local friendInput = Instance.new("TextBox")
+friendInput.Size = UDim2.new(1, -16, 0, 24)
+friendInput.Position = UDim2.new(0, 8, 0, 6)
+friendInput.BackgroundColor3 = Color3.fromRGB(32, 32, 40)
+friendInput.Text = ""
+friendInput.TextColor3 = Color3.new(1, 1, 1)
+friendInput.PlaceholderTextColor3 = Color3.fromRGB(145, 145, 160)
+friendInput.TextSize = 10.5
+friendInput.Font = Enum.Font.GothamBold
+friendInput.Parent = chatBox
+corner(friendInput, 6)
+
+local msgFeed = Instance.new("ScrollingFrame")
+msgFeed.Size = UDim2.new(1, -16, 0, 74)
+msgFeed.Position = UDim2.new(0, 8, 0, 34)
+msgFeed.BackgroundColor3 = Color3.fromRGB(17, 17, 21)
+msgFeed.ScrollBarThickness = 2
+msgFeed.CanvasSize = UDim2.new(0, 0, 0, 0)
+msgFeed.Parent = chatBox
+corner(msgFeed, 6)
+
+local feedLayout = Instance.new("UIListLayout")
+feedLayout.Padding = UDim.new(0, 3)
+feedLayout.Parent = msgFeed
+
+local msgInput = Instance.new("TextBox")
+msgInput.Size = UDim2.new(0.72, -10, 0, 26)
+msgInput.Position = UDim2.new(0, 8, 1, -32)
+msgInput.BackgroundColor3 = Color3.fromRGB(32, 32, 40)
+msgInput.Text = ""
+msgInput.TextColor3 = Color3.new(1, 1, 1)
+msgInput.PlaceholderTextColor3 = Color3.fromRGB(145, 145, 160)
+msgInput.TextSize = 10.5
+msgInput.Font = Enum.Font.GothamBold
+msgInput.Parent = chatBox
+corner(msgInput, 6)
+
+local sendBtn = Instance.new("TextButton")
+sendBtn.Size = UDim2.new(0.28, -4, 0, 26)
+sendBtn.Position = UDim2.new(0.72, -2, 1, -32)
+sendBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+sendBtn.TextColor3 = Color3.fromRGB(18, 18, 22)
+sendBtn.TextSize = 10.5
+sendBtn.Font = Enum.Font.GothamBlack
+sendBtn.Parent = chatBox
+corner(sendBtn, 6)
+
+local function addFeedLine(txt, col)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -8, 0, 20)
+	lbl.BackgroundColor3 = Color3.fromRGB(26, 26, 33)
+	lbl.Text = " " .. tostring(txt)
+	lbl.TextColor3 = col or Color3.new(1, 1, 1)
+	lbl.TextSize = 10
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.Parent = msgFeed
+	corner(lbl, 5)
+	msgFeed.CanvasSize = UDim2.new(0, 0, 0, #msgFeed:GetChildren() * 23)
+	msgFeed.CanvasPosition = Vector2.new(0, math.max(0, msgFeed.CanvasSize.Y.Offset - msgFeed.AbsoluteSize.Y))
+end
+
+local bridge = ReplicatedStorage:FindFirstChild("SenaMM2_DirectBus")
+if not bridge then
+	pcall(function()
+		bridge = Instance.new("Folder")
+		bridge.Name = "SenaMM2_DirectBus"
+		bridge.Parent = ReplicatedStorage
+	end)
+end
+
+local seenIds = {}
+
+local function matchesFriendName(rawTarget)
+	local t = string.lower((tostring(rawTarget or ""):gsub("^%s+", ""):gsub("^@", ""):gsub("%s+$", "")))
+	if t == "" then return true end
+	return t == string.lower(player.Name) or t == string.lower(player.DisplayName)
+end
+
+local function handleIncomingPacket(rawJson)
+	if type(rawJson) ~= "string" or rawJson == "" then return end
+	local ok, pkt = pcall(function() return HttpService:JSONDecode(rawJson) end)
+	if not ok or type(pkt) ~= "table" or not pkt.id or seenIds[pkt.id] then return end
+	seenIds[pkt.id] = true
+
+	local isFromMe = (tonumber(pkt.senderId) == player.UserId) or (string.lower(tostring(pkt.sender or "")) == string.lower(player.Name))
+	local forMe = matchesFriendName(pkt.target)
+
+	if isFromMe or forMe then
+		local prefix = isFromMe and ("[أنت -> " .. (pkt.target ~= "" and pkt.target or "الكل") .. "]: ") or ("[" .. tostring(pkt.sender) .. "]: ")
+		addFeedLine(prefix .. tostring(pkt.text or ""), isFromMe and Color3.fromRGB(160, 235, 190) or Color3.fromRGB(255, 225, 120))
+	end
+end
+
+if bridge then
+	bridge.AttributeChanged:Connect(function(attrName)
+		if attrName == "LastPacket" then
+			handleIncomingPacket(bridge:GetAttribute("LastPacket"))
+		end
+	end)
+end
+
+local function sendDirectMsg()
+	local txt = tostring(msgInput.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if txt == "" then return end
+	local targetFriend = tostring(friendInput.Text or ""):gsub("^%s+", ""):gsub("^@", ""):gsub("%s+$", "")
+	msgInput.Text = ""
+
+	local packet = {
+		id = tostring(player.UserId) .. "_" .. tostring(os.clock()) .. "_" .. tostring(math.random(1000, 9999)),
+		sender = player.Name,
+		senderId = player.UserId,
+		target = targetFriend,
+		text = txt,
+	}
+
+	local encoded = nil
+	pcall(function() encoded = HttpService:JSONEncode(packet) end)
+	if encoded and bridge then
+		pcall(function()
+			bridge:SetAttribute("LastPacket", encoded)
+			bridge:SetAttribute("LastTick", tostring(os.clock()))
+		end)
+		handleIncomingPacket(encoded)
+	end
+
+	-- ملاحظة مهمة: إذا خويك في سيرفر آخر غير السيرفر الحالي، تواصل السيرفر الواحد بين أجهزتين في روبلوكس يحتاج RemoteEvent أو قناة خارجية (Webhook/Server)
+	local sameServerCount = 0
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player and (targetFriend == "" or string.lower(plr.Name) == string.lower(targetFriend) or string.lower(plr.DisplayName) == string.lower(targetFriend)) then
+			sameServerCount += 1
+		end
+	end
+	if targetFriend ~= "" and sameServerCount == 0 then
+		addFeedLine(lang == "ar" and "تنبيه: تأكد أن خويك معك في نفس السيرفر" or "Note: Make sure your friend is in the same server", Color3.fromRGB(255, 140, 140))
+	end
+end
+
+sendBtn.MouseButton1Click:Connect(sendDirectMsg)
+msgInput.FocusLost:Connect(function(enter)
+	if enter then sendDirectMsg() end
+end)
+
+local function refreshUI()
+	local ar = (lang == "ar")
+	local onTxt, offTxt = ar and "تشغيل" or "ON", ar and "إيقاف" or "OFF"
+	langBtn.Text = ar and "EN" or "عربي"
+	maher.Text = ar and "من صنع ماهر" or "Made by Maher"
+	tLbl.Text = ar and "وقت القيم (MM2)" or "MM2 ROUND TIME"
+	timerBtn.Text = (ar and "عرض وقت القيم (جوال): " or "Mobile Round Timer: ") .. (showTimer and onTxt or offTxt)
+	espBtn.Text = (ar and "كشف الأدوار (ESP): " or "Role ESP: ") .. (esp and onTxt or offTxt)
+	fpsBtn.Text = (ar and "معزز الفريمات: " or "FPS Boost: ") .. (fpsOn and onTxt or offTxt)
+	friendInput.PlaceholderText = ar and "اسم خويك (أو اتركه فارغاً للكل)..." or "Friend username (or blank for all)..."
+	msgInput.PlaceholderText = ar and "اكتب رسالتك هنا..." or "Type message here..."
+	sendBtn.Text = ar and "إرسال" or "Send"
+	tHud.Visible = showTimer
+end
+
+langBtn.MouseButton1Click:Connect(function()
+	lang = (lang == "ar") and "en" or "ar"
+	refreshUI()
+end)
+
+timerBtn.MouseButton1Click:Connect(function()
+	showTimer = not showTimer
+	refreshUI()
+end)
+
+espBtn.MouseButton1Click:Connect(function()
+	esp = not esp
+	refreshUI()
+end)
+
+fpsBtn.MouseButton1Click:Connect(function()
+	fpsOn = not fpsOn
+	Lighting.GlobalShadows = not fpsOn
+	for _, d in ipairs(Workspace:GetDescendants()) do
+		if d:IsA("ParticleEmitter") or d:IsA("Trail") then
+			d.Enabled = not fpsOn
+		end
+	end
+	refreshUI()
+end)
+
+local mini = false
+minBtn.MouseButton1Click:Connect(function()
+	mini = not mini
+	m.Size = mini and UDim2.new(0, 185, 0, 40) or UDim2.new(0, 390, 0, 320)
+	timerBtn.Visible = not mini
+	espBtn.Visible = not mini
+	fpsBtn.Visible = not mini
+	chatBox.Visible = not mini
+	minBtn.Text = mini and "+" or "-"
+end)
+
+-- إصلاح مؤقت MM2: البحث في واجهة اللعبة، أو نص يحتوي على وقت، أو قيم المؤقت في ReplicatedStorage / Workspace
+local function formatSec(sec)
+	local n = math.max(0, math.floor(tonumber(sec) or 0))
+	return string.format("%02d:%02d", math.floor(n / 60), n % 60)
+end
+
+local function getMM2RoundTime()
+	local guiRoot = player:FindFirstChildOfClass("PlayerGui")
+	if guiRoot then
+		for _, d in ipairs(guiRoot:GetDescendants()) do
+			if d:IsA("TextLabel") and d.Visible and not d:IsDescendantOf(g) then
+				local txt = tostring(d.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+				local mm, ss = txt:match("(%d%d?):(%d%d)")
+				if mm and ss then
+					local mNum, sNum = tonumber(mm) or 0, tonumber(ss) or 0
+					if mNum <= 30 and sNum < 60 then
+						return string.format("%02d:%02d", mNum, sNum)
+					end
+				end
+				local numOnly = txt:match("^(%d%d?%d?)$")
+				if numOnly then
+					local v = tonumber(numOnly)
+					local lowName = string.lower(d.Name .. " " .. tostring(d.Parent and d.Parent.Name or ""))
+					if v and v > 0 and v <= 600 and (string.find(lowName, "timer", 1, true) or string.find(lowName, "round", 1, true) or string.find(lowName, "time", 1, true) or string.find(lowName, "clock", 1, true)) then
+						return formatSec(v)
+					end
+				end
+			end
+		end
+	end
+
+	for _, root in ipairs({ ReplicatedStorage, Workspace }) do
+		for _, o in ipairs(root:GetDescendants()) do
+			if (o:IsA("IntValue") or o:IsA("NumberValue")) and not string.find(string.lower(o.Name), "lifetime", 1, true) then
+				local n = string.lower(o.Name)
+				if (string.find(n, "timer", 1, true) or string.find(n, "round", 1, true) or string.find(n, "time", 1, true)) and o.Value > 0 and o.Value <= 600 then
+					return formatSec(o.Value)
+				end
+			end
+		end
+	end
+
+	return (lang == "ar") and "بانتظار القيم" or "WAITING"
+end
+
+local lastT = 0
+RunService.Heartbeat:Connect(function()
+	if (os.clock() - lastT) >= 0.35 then
+		lastT = os.clock()
+		if showTimer then
+			tVal.Text = getMM2RoundTime()
+		end
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player and plr.Character then
+			local hl = plr.Character:FindFirstChild("SenaESP")
+			if esp and not hl then
+				hl = Instance.new("Highlight")
+				hl.Name = "SenaESP"
+				hl.FillTransparency = 0.5
+				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				hl.Parent = plr.Character
+			elseif not esp and hl then
+				hl:Destroy()
+			end
+		end
+	end
+end)
+
+refreshUI()
